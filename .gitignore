@@ -13,3 +13,22 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Android Studio
+.idea/
+*.iml
+
+# Gradle dan hasil build
+.gradle/
+**/build/
+
+# Konfigurasi lokal
+local.properties
+
+# File sistem
+.DS_Store
+*.log
+
+# Signing key
+*.jks
+*.keystore
