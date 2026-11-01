@@ -34,4 +34,8 @@ object Routes {
     fun adminReview(reportId: String): String {
         return "admin_review/$reportId"
     }
+    const val FORGOT_PASSWORD = "forgot_password"
+    const val EDIT_PROFILE = "edit_profile"
+    const val NOTIFICATION_SETTINGS = "notification_settings"
+    const val HELP = "help"
 }
