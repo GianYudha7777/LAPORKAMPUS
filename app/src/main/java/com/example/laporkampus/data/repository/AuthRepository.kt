@@ -1,14 +1,17 @@
 package com.example.laporkampus.data.repository
 
 import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.tasks.await
 import com.google.firebase.auth.UserProfileChangeRequest
+import kotlinx.coroutines.tasks.await
 
 class AuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) {
 
-    // Login menggunakan email dan password.
+    // ==================================
+    // LOGIN
+    // ==================================
+
     suspend fun login(
         email: String,
         password: String
@@ -23,7 +26,10 @@ class AuthRepository(
             ?: throw Exception("Pengguna tidak ditemukan.")
     }
 
-    // Membuat akun baru.
+    // ==================================
+    // REGISTER
+    // ==================================
+
     suspend fun register(
         email: String,
         password: String
@@ -38,49 +44,72 @@ class AuthRepository(
             ?: throw Exception("Gagal membuat akun.")
     }
 
-    // Mengirim email untuk reset password.
+    // ==================================
+    // RESET PASSWORD
+    // ==================================
+
     suspend fun sendPasswordReset(
         email: String
     ) {
+
         auth.sendPasswordResetEmail(
             email.trim()
         ).await()
     }
 
-    // Menghapus akun yang baru dibuat jika penyimpanan profil gagal.
+    // ==================================
+    // HAPUS AKUN JIKA REGISTER GAGAL
+    // ==================================
+
     suspend fun deleteCurrentAccount() {
-        auth.currentUser?.delete()?.await()
-        auth.signOut()
+
+        try {
+            auth.currentUser?.delete()?.await()
+        } finally {
+            // Pastikan sesi lokal berakhir.
+            auth.signOut()
+        }
     }
 
-    // Mengakhiri sesi.
+    // ==================================
+    // LOGOUT
+    // ==================================
+
     fun logout() {
         auth.signOut()
     }
 
-    // Mengambil UID pengguna yang sedang login.
+    // ==================================
+    // INFORMASI PENGGUNA
+    // ==================================
+
     fun currentUserId(): String? {
         return auth.currentUser?.uid
     }
 
-    // Mengecek apakah ada sesi login.
+    fun currentDisplayName(): String? {
+        return auth.currentUser?.displayName
+    }
+
     fun isLoggedIn(): Boolean {
         return auth.currentUser != null
     }
-    // Memperbarui nama tampilan pengguna di Firebase Authentication.
+
+    // ==================================
+    // UPDATE DISPLAY NAME FIREBASE AUTH
+    // ==================================
+
     suspend fun updateDisplayName(nama: String) {
 
+        val currentUser = auth.currentUser
+            ?: throw IllegalStateException(
+                "Pengguna belum login."
+            )
+
         val request = UserProfileChangeRequest.Builder()
-            .setDisplayName(nama)
+            .setDisplayName(nama.trim())
             .build()
 
-        auth.currentUser
-            ?.updateProfile(request)
-            ?.await()
-    }
-
-    // Mengambil nama tampilan pengguna yang sedang login.
-    fun currentDisplayName(): String? {
-        return auth.currentUser?.displayName
+        currentUser.updateProfile(request).await()
     }
 }

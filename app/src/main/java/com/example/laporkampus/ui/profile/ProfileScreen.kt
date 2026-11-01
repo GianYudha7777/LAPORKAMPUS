@@ -2,10 +2,15 @@ package com.example.laporkampus.ui.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,20 +20,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
 import com.example.laporkampus.data.model.UserProfile
 import com.example.laporkampus.ui.components.AppBottomBar
 import com.example.laporkampus.ui.components.EmptyView
 import com.example.laporkampus.ui.components.ErrorView
 import com.example.laporkampus.ui.components.LoadingView
 import com.example.laporkampus.ui.components.OrangeHeader
+import com.example.laporkampus.ui.navigation.Routes
 import com.example.laporkampus.ui.theme.Ink
 import com.example.laporkampus.ui.theme.Primary
 import com.example.laporkampus.ui.theme.PrimaryTint
 import com.example.laporkampus.ui.theme.SurfaceLight
 import com.example.laporkampus.ui.theme.White
-import com.example.laporkampus.ui.navigation.Routes
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
 @Composable
 fun ProfileScreen(
@@ -51,7 +55,6 @@ fun ProfileScreen(
         containerColor = SurfaceLight,
 
         bottomBar = {
-
             AppBottomBar(
                 selectedRoute = Routes.PROFILE,
                 isAdmin = isAdmin,
@@ -70,21 +73,23 @@ fun ProfileScreen(
             when {
 
                 state.isLoading -> {
+
                     LoadingView(
                         message = "Memuat profil..."
                     )
                 }
 
-                state.errorMessage != null &&
-                        profile == null -> {
+                state.errorMessage != null && profile == null -> {
 
                     ErrorView(
-                        message = state.errorMessage!!,
+                        message = state.errorMessage
+                            ?: "Terjadi kesalahan.",
                         onRetry = viewModel::loadProfile
                     )
                 }
 
                 profile == null -> {
+
                     EmptyView(
                         message = "Data profil belum tersedia."
                     )
@@ -107,14 +112,17 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .verticalScroll(
-                                    androidx.compose.foundation.rememberScrollState()
+                                    rememberScrollState()
                                 )
                                 .padding(horizontal = 16.dp)
                         ) {
 
                             Spacer(Modifier.height(16.dp))
 
-                            // Kartu identitas pengguna.
+                            // ==================================
+                            // KARTU IDENTITAS
+                            // ==================================
+
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
@@ -185,7 +193,10 @@ fun ProfileScreen(
                                 }
                             }
 
-                            // Statistik hanya untuk mahasiswa.
+                            // ==================================
+                            // STATISTIK MAHASISWA
+                            // ==================================
+
                             if (!isAdmin) {
 
                                 Spacer(Modifier.height(18.dp))
@@ -223,6 +234,10 @@ fun ProfileScreen(
                                 }
                             }
 
+                            // ==================================
+                            // PENGATURAN AKUN
+                            // ==================================
+
                             Spacer(Modifier.height(22.dp))
 
                             Text(
@@ -234,8 +249,10 @@ fun ProfileScreen(
 
                             Spacer(Modifier.height(10.dp))
 
-                            // Edit profil.
+                            // EDIT PROFILE
+
                             if (!isAdmin) {
+
                                 ProfileMenuItem(
                                     icon = {
                                         Icon(
@@ -250,10 +267,12 @@ fun ProfileScreen(
                                         onNavigate(Routes.EDIT_PROFILE)
                                     }
                                 )
-                            }
-                            Spacer(Modifier.height(8.dp))
 
-                            // Preferensi notifikasi.
+                                Spacer(Modifier.height(8.dp))
+                            }
+
+                            // NOTIFIKASI
+
                             ProfileMenuItem(
                                 icon = {
                                     Icon(
@@ -265,10 +284,13 @@ fun ProfileScreen(
                                 title = "Notifikasi",
                                 subtitle = "Atur pemberitahuan status laporan",
                                 trailing = {
+
                                     Switch(
                                         checked = state.notificationsEnabled,
-                                        onCheckedChange = {
-                                            viewModel.updateNotificationPreference(it)
+                                        onCheckedChange = { enabled ->
+                                            viewModel.updateNotificationPreference(
+                                                enabled
+                                            )
                                         },
                                         colors = SwitchDefaults.colors(
                                             checkedThumbColor = White,
@@ -285,7 +307,8 @@ fun ProfileScreen(
 
                             Spacer(Modifier.height(8.dp))
 
-                            // Bantuan.
+                            // BANTUAN
+
                             ProfileMenuItem(
                                 icon = {
                                     Icon(
@@ -297,13 +320,14 @@ fun ProfileScreen(
                                 title = "Bantuan",
                                 subtitle = "Panduan penggunaan LaporKampus",
                                 onClick = {
-                                    onNavigate(Routes.NOTIFICATION_SETTINGS)
+                                    onNavigate(Routes.HELP)
                                 }
                             )
 
                             Spacer(Modifier.height(8.dp))
 
-                            // Keluar.
+                            // KELUAR
+
                             ProfileMenuItem(
                                 icon = {
                                     Icon(
@@ -337,33 +361,49 @@ fun ProfileScreen(
         }
     }
 
+    // ==================================
+    // DIALOG LOGOUT
+    // ==================================
+
     if (showLogoutDialog) {
 
         AlertDialog(
             onDismissRequest = {
                 showLogoutDialog = false
             },
+
             title = {
                 Text("Keluar dari akun?")
             },
+
             text = {
-                Text("Apakah kamu yakin ingin mengakhiri sesi LaporKampus?")
+                Text(
+                    "Apakah kamu yakin ingin mengakhiri sesi LaporKampus?"
+                )
             },
+
             confirmButton = {
 
                 TextButton(
                     onClick = {
+
                         showLogoutDialog = false
+
+                        // Mengakhiri sesi Firebase.
                         viewModel.logout()
+
+                        // Kembali ke halaman login.
                         onLogout()
                     }
                 ) {
+
                     Text(
-                        "Keluar",
+                        text = "Keluar",
                         color = Color(0xFFD64545)
                     )
                 }
             },
+
             dismissButton = {
 
                 TextButton(
@@ -377,6 +417,10 @@ fun ProfileScreen(
         )
     }
 }
+
+// ==================================
+// KARTU STATISTIK
+// ==================================
 
 @Composable
 private fun ProfileStatCard(
@@ -396,7 +440,10 @@ private fun ProfileStatCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp, horizontal = 6.dp),
+                .padding(
+                    vertical = 16.dp,
+                    horizontal = 6.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
@@ -417,6 +464,10 @@ private fun ProfileStatCard(
         }
     }
 }
+
+// ==================================
+// ITEM MENU PROFILE
+// ==================================
 
 @Composable
 private fun ProfileMenuItem(

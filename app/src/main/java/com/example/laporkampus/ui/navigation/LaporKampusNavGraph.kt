@@ -1,4 +1,3 @@
-
 package com.example.laporkampus.ui.navigation
 
 import androidx.compose.runtime.Composable
@@ -42,30 +41,22 @@ import com.example.laporkampus.util.NotificationPreferences
 fun LaporKampusNavGraph() {
 
     val navController = rememberNavController()
-
     val context = LocalContext.current
 
-    // Repository laporan sementara yang disediakan Ben.
+    // Repository laporan sementara.
     val application = context.applicationContext
             as LaporKampusApplication
 
     val reportRepository = application.reportRepository
 
-    // Repository autentikasi dan profil.
-    val authRepository = remember {
-        AuthRepository()
-    }
+    // Repository autentikasi dan pengguna.
+    val authRepository = AuthRepository()
+    val userRepository = UserRepository()
 
-    val userRepository = remember {
-        UserRepository()
-    }
+    // Preferensi notifikasi lokal.
+    val notificationPreferences = NotificationPreferences(context)
 
-    val notificationPreferences = remember {
-        NotificationPreferences(context)
-    }
-
-    // Satu AuthViewModel dipakai oleh halaman login,
-    // register, admin login, dan lupa password.
+    // ViewModel autentikasi digunakan bersama oleh halaman auth.
     val authViewModel: AuthViewModel = viewModel(
         factory = AuthViewModel.Factory(
             authRepository,
@@ -73,46 +64,14 @@ fun LaporKampusNavGraph() {
         )
     )
 
-    composable(Routes.HOME) {
+    // Nama dari Firebase Authentication.
+    // Jika belum tersedia, gunakan nama default.
+    val currentUserName = authRepository
+        .currentDisplayName()
+        ?.takeIf { it.isNotBlank() }
+        ?: "Mahasiswa"
 
-       // val currentUserId =
-         //   authRepository.currentUserId()
-           //     ?: DemoReportRepository.DEMO_USER_ID
-
-        // val currentUserName =
-           // authRepository.currentDisplayName()
-             //   ?: "Mahasiswa"
-
-        val homeViewModel: HomeViewModel = viewModel(
-            factory = HomeViewModel.Factory(
-                reportRepository
-            )
-        )
-
-        HomeScreen(
-            navController = navController,
-            viewModel = homeViewModel,
-            userName = currentUserName
-        )
-    }
-
-    val currentUserName = remember {
-        try {
-            val currentId = authRepository.currentUserId()
-
-            if (currentId != null) {
-                userRepository
-                // Nama asli diambil pada ProfileViewModel.
-                "Mahasiswa"
-            } else {
-                "Mahasiswa"
-            }
-        } catch (_: Exception) {
-            "Mahasiswa"
-        }
-    }
-
-    // Navigasi setelah autentikasi berhasil.
+    // Navigasi berdasarkan role pengguna.
     fun navigateAfterLogin(role: String) {
 
         val destination = when (role) {
@@ -121,11 +80,9 @@ fun LaporKampusNavGraph() {
         }
 
         navController.navigate(destination) {
-
             popUpTo(navController.graph.id) {
                 inclusive = true
             }
-
             launchSingleTop = true
         }
     }
@@ -145,11 +102,9 @@ fun LaporKampusNavGraph() {
                 onFinished = { destination ->
 
                     navController.navigate(destination) {
-
                         popUpTo(Routes.SPLASH) {
                             inclusive = true
                         }
-
                         launchSingleTop = true
                     }
                 }
@@ -226,7 +181,7 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // LUPA PASSWORD
+        // FORGOT PASSWORD
         // ==================================
 
         composable(Routes.FORGOT_PASSWORD) {
@@ -265,9 +220,8 @@ fun LaporKampusNavGraph() {
 
         composable(Routes.HISTORY) {
 
-            val currentUserId =
-                authRepository.currentUserId()
-                    ?: DemoReportRepository.DEMO_USER_ID
+            val currentUserId = authRepository.currentUserId()
+                ?: DemoReportRepository.DEMO_USER_ID
 
             val historyViewModel: HistoryViewModel = viewModel(
                 factory = HistoryViewModel.Factory(
@@ -288,8 +242,7 @@ fun LaporKampusNavGraph() {
 
         composable(Routes.PROFILE) { backStackEntry ->
 
-            val userId = authRepository.currentUserId()
-                .orEmpty()
+            val userId = authRepository.currentUserId().orEmpty()
 
             val profileViewModel: ProfileViewModel = viewModel(
                 backStackEntry,
@@ -317,11 +270,9 @@ fun LaporKampusNavGraph() {
                 onLogout = {
 
                     navController.navigate(Routes.LOGIN) {
-
                         popUpTo(navController.graph.id) {
                             inclusive = true
                         }
-
                         launchSingleTop = true
                     }
                 }
@@ -329,19 +280,19 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // EDIT PROFILE
-        // ==================================
+// EDIT PROFILE
+// ==================================
 
-        composable(Routes.EDIT_PROFILE) { entry ->
+        composable(Routes.EDIT_PROFILE) {
 
-            val profileEntry = remember(entry) {
+            val profileEntry = remember {
                 navController.getBackStackEntry(
                     Routes.PROFILE
                 )
             }
 
             val profileViewModel: ProfileViewModel = viewModel(
-                profileEntry
+                viewModelStoreOwner = profileEntry
             )
 
             EditProfileScreen(
@@ -386,7 +337,7 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // CREATE REPORT (ANGGOTA 3)
+        // CREATE REPORT (MAHASISWA 3)
         // ==================================
 
         composable(Routes.CREATE_REPORT) {
@@ -398,9 +349,7 @@ fun LaporKampusNavGraph() {
                     PlaceholderAction(
                         label = "Pilih Lokasi"
                     ) {
-                        navController.navigate(
-                            Routes.PICK_LOCATION
-                        )
+                        navController.navigate(Routes.PICK_LOCATION)
                     },
                     PlaceholderAction(
                         label = "Kembali"
@@ -412,7 +361,7 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // PICK LOCATION (ANGGOTA 3)
+        // PICK LOCATION (MAHASISWA 3)
         // ==================================
 
         composable(Routes.PICK_LOCATION) {
@@ -431,7 +380,7 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // DETAIL (ANGGOTA 4)
+        // DETAIL (MAHASISWA 4)
         // ==================================
 
         composable(
@@ -461,7 +410,7 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // ADMIN DASHBOARD (ANGGOTA 5)
+        // ADMIN DASHBOARD (MAHASISWA 5)
         // ==================================
 
         composable(Routes.ADMIN_DASHBOARD) {
@@ -473,16 +422,12 @@ fun LaporKampusNavGraph() {
                     PlaceholderAction(
                         label = "Semua Laporan"
                     ) {
-                        navController.navigate(
-                            Routes.ADMIN_REPORTS
-                        )
+                        navController.navigate(Routes.ADMIN_REPORTS)
                     },
                     PlaceholderAction(
                         label = "Profil"
                     ) {
-                        navController.navigate(
-                            Routes.PROFILE
-                        )
+                        navController.navigate(Routes.PROFILE)
                     }
                 )
             )
