@@ -1,3 +1,4 @@
+
 package com.example.laporkampus.ui.auth
 
 import androidx.compose.foundation.background
@@ -28,12 +29,14 @@ fun AuthBrandHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
 
+        // Logo hanya sebagai identitas visual.
+        // Tidak menggunakan clickable atau aksi navigasi.
         Box(
             modifier = Modifier
                 .size(52.dp)
                 .background(
-                    Primary,
-                    RoundedCornerShape(13.dp)
+                    color = Primary,
+                    shape = RoundedCornerShape(13.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -48,6 +51,7 @@ fun AuthBrandHeader(
 
         Spacer(Modifier.width(12.dp))
 
+        // Nama dan deskripsi aplikasi hanya berupa teks.
         Column {
 
             Text(

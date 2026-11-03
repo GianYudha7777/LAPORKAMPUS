@@ -1,10 +1,10 @@
+
 package com.example.laporkampus.ui.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,14 +44,16 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(White)
+            .statusBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
     ) {
 
-        // Dekorasi bagian atas.
-        Spacer(Modifier.height(28.dp))
+        // Jarak atas setelah status bar.
+        Spacer(Modifier.height(20.dp))
 
+        // Header tidak memiliki aksi klik.
         AuthBrandHeader()
 
         Spacer(Modifier.height(38.dp))
@@ -84,6 +86,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(24.dp))
 
+        // EMAIL
         AppTextField(
             label = "Email kampus",
             value = email,
@@ -96,6 +99,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        // PASSWORD
         AppTextField(
             label = "Password",
             value = password,
@@ -107,7 +111,7 @@ fun LoginScreen(
             isPassword = true
         )
 
-        // Lupa password.
+        // LUPA PASSWORD
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.CenterEnd
@@ -124,17 +128,18 @@ fun LoginScreen(
             )
         }
 
-        // Pesan error.
-        if (state.errorMessage != null) {
+        // PESAN ERROR
+        state.errorMessage?.let { message ->
 
             AuthMessage(
-                message = state.errorMessage!!,
+                message = message,
                 isError = true
             )
 
             Spacer(Modifier.height(12.dp))
         }
 
+        // TOMBOL LOGIN
         PrimaryButton(
             text = "Masuk",
             onClick = {
@@ -151,6 +156,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(18.dp))
 
+        // PEMISAH
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -176,6 +182,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(18.dp))
 
+        // LOGIN ADMIN
         OutlinedButton(
             onClick = onAdminLoginClick,
             modifier = Modifier
@@ -205,6 +212,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(22.dp))
 
+        // REGISTER
         Row(
             modifier = Modifier
                 .fillMaxWidth()

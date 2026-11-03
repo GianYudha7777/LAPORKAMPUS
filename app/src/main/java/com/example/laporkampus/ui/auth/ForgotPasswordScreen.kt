@@ -2,6 +2,8 @@ package com.example.laporkampus.ui.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material3.*
@@ -31,6 +33,7 @@ fun ForgotPasswordScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(White)
+            .imePadding()
     ) {
 
         AppTopBar(
@@ -40,12 +43,13 @@ fun ForgotPasswordScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(32.dp))
 
             Icon(
                 imageVector = Icons.Outlined.MarkEmailRead,
@@ -111,6 +115,8 @@ fun ForgotPasswordScreen(
                 loading = state.isLoading,
                 enabled = !state.isLoading
             )
+
+            Spacer(Modifier.height(28.dp))
         }
     }
 }

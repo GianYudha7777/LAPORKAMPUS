@@ -1,3 +1,4 @@
+
 package com.example.laporkampus.ui.auth
 
 import androidx.compose.foundation.background
@@ -35,8 +36,10 @@ fun AdminLoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(White)
+            .imePadding()
     ) {
 
+        // Tombol Back tetap menggunakan callback sebelumnya.
         AppTopBar(
             title = "Login Admin",
             onBack = onBack
@@ -46,14 +49,16 @@ fun AdminLoginScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp)
+                .padding(horizontal = 24.dp)
         ) {
 
-            Spacer(Modifier.height(20.dp))
+            // Jarak atas agar konten lebih lega.
+            Spacer(Modifier.height(24.dp))
 
+            // Header hanya sebagai identitas visual.
             AuthBrandHeader()
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(36.dp))
 
             Text(
                 text = "AREA ADMIN",
@@ -83,6 +88,7 @@ fun AdminLoginScreen(
 
             Spacer(Modifier.height(28.dp))
 
+            // EMAIL ADMIN
             AppTextField(
                 label = "Email Admin",
                 value = email,
@@ -95,6 +101,7 @@ fun AdminLoginScreen(
 
             Spacer(Modifier.height(16.dp))
 
+            // PASSWORD
             AppTextField(
                 label = "Password",
                 value = password,
@@ -108,16 +115,18 @@ fun AdminLoginScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            if (state.errorMessage != null) {
+            // PESAN ERROR
+            state.errorMessage?.let { message ->
 
                 AuthMessage(
-                    message = state.errorMessage!!,
+                    message = message,
                     isError = true
                 )
 
                 Spacer(Modifier.height(12.dp))
             }
 
+            // LOGIN ADMIN
             PrimaryButton(
                 text = "Masuk sebagai Admin",
                 onClick = {
@@ -131,6 +140,8 @@ fun AdminLoginScreen(
                 loading = state.isLoading,
                 enabled = !state.isLoading
             )
+
+            Spacer(Modifier.height(28.dp))
         }
     }
 }
