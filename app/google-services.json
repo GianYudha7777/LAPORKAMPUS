@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "913747894218",
+    "project_id": "laporkampus-24cf7",
+    "storage_bucket": "laporkampus-24cf7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:913747894218:android:309073bcc14b46d8ec3933",
+        "android_client_info": {
+          "package_name": "com.example.laporkampus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcXd8Bb4n763RRRQh-8CUz2mN7G__-_ps"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
