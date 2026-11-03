@@ -195,15 +195,20 @@ class AuthViewModel(
                 // Menyimpan profil ke Firestore.
                 userRepository.createProfile(profile)
 
-// Nama tampilan disimpan sebagai data tambahan Auth.
-// Bila update ini gagal, profil Firestore tetap menjadi sumber utama.
+                // Nama tampilan disimpan sebagai data tambahan Auth.
+                // Bila update ini gagal, profil Firestore tetap menjadi sumber utama.
                 try {
                     authRepository.updateDisplayName(cleanNama)
                 } catch (_: Exception) {
                     // Tidak membatalkan registrasi yang sudah berhasil disimpan.
                 }
 
-                _uiState.value = AuthUiState()
+                // Sesi diakhiri secara otomatis agar pengguna tidak langsung login.
+                authRepository.logout()
+
+                _uiState.value = AuthUiState(
+                    successMessage = "Pendaftaran berhasil! Silakan login menggunakan email dan password yang telah didaftarkan."
+                )
 
                 onSuccess(profile)
 

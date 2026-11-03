@@ -238,32 +238,36 @@ fun AppTopBar(
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(58.dp)
-            .background(White)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        color = White,
+        modifier = modifier.fillMaxWidth()
     ) {
+        Row(
+            modifier = Modifier
+                .statusBarsPadding()
+                .height(58.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
 
-        if (onBack != null) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.Outlined.ArrowBack,
-                    contentDescription = "Kembali"
-                )
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.Outlined.ArrowBack,
+                        contentDescription = "Kembali"
+                    )
+                }
+
+                Spacer(Modifier.width(6.dp))
             }
 
-            Spacer(Modifier.width(6.dp))
+            Text(
+                text = title,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Ink
+            )
         }
-
-        Text(
-            text = title,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = Ink
-        )
     }
 }
 
