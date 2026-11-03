@@ -174,8 +174,13 @@ fun LaporKampusNavGraph() {
                     navController.popBackStack()
                 },
 
-                onRegisterSuccess = { profile ->
-                    navigateAfterLogin(profile.role)
+                onRegisterSuccess = { _ ->
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.REGISTER) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
                 }
             )
         }
