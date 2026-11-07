@@ -34,6 +34,9 @@ import com.example.laporkampus.ui.profile.NotificationSettingsScreen
 import com.example.laporkampus.ui.profile.ProfileScreen
 import com.example.laporkampus.ui.profile.ProfileViewModel
 
+import com.example.laporkampus.ui.report.CreateReportScreen
+import com.example.laporkampus.ui.viewmodel.CreateReportViewModel
+
 import com.example.laporkampus.ui.splash.SplashScreen
 import com.example.laporkampus.util.NotificationPreferences
 
@@ -347,21 +350,16 @@ fun LaporKampusNavGraph() {
 
         composable(Routes.CREATE_REPORT) {
 
-            FeaturePlaceholderScreen(
-                title = "Buat Laporan",
-                description = "Halaman ini dikerjakan Mahasiswa 3.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Pilih Lokasi"
-                    ) {
-                        navController.navigate(Routes.PICK_LOCATION)
-                    },
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
-                )
+            val createReportViewModel: CreateReportViewModel = viewModel()
+
+            CreateReportScreen(
+                onBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToLocationPicker = {
+                    navController.navigate(Routes.PICK_LOCATION)
+                },
+                viewModel = createReportViewModel
             )
         }
 

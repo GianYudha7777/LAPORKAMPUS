@@ -1,9 +1,7 @@
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 
-    // Aktifkan setelah google-services.json tersedia.
     id("com.google.gms.google-services")
 }
 
@@ -46,12 +44,10 @@ android {
 
 dependencies {
 
-    // ==================================
     // JETPACK COMPOSE
-    // Menggunakan BOM dari Version Catalog.
-    // ==================================
 
     implementation(platform(libs.androidx.compose.bom))
+
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
@@ -64,17 +60,13 @@ dependencies {
         "androidx.compose.material:material-icons-extended"
     )
 
-    // ==================================
     // NAVIGATION
-    // ==================================
 
     implementation(
         "androidx.navigation:navigation-compose:2.10.2"
     )
 
-    // ==================================
     // VIEWMODEL
-    // ==================================
 
     implementation(
         "androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0"
@@ -84,9 +76,7 @@ dependencies {
         "androidx.lifecycle:lifecycle-runtime-compose:2.11.0"
     )
 
-    // ==================================
     // FIREBASE
-    // ==================================
 
     implementation(
         platform("com.google.firebase:firebase-bom:35.1.0")
@@ -95,16 +85,23 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 
-    // Coroutine untuk Firebase await()
     implementation(
         "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
     )
 
-    // ==================================
-    // UNIT TEST & INSTRUMENTATION TEST
-    // ==================================
+    // GOOGLE PLAY SERVICES LOCATION
+
+    implementation(libs.play.services.location)
+
+    // MAPLIBRE ANDROID
+
+// MAPLIBRE ANDROID SDK
+    implementation("org.maplibre.gl:android-sdk:13.6.1")
+    // UNIT TEST
 
     testImplementation(libs.junit)
+
+    // ANDROID TEST
 
     androidTestImplementation(
         platform(libs.androidx.compose.bom)
@@ -120,9 +117,7 @@ dependencies {
 
     androidTestImplementation(libs.androidx.junit)
 
-    // ==================================
     // DEBUGGING
-    // ==================================
 
     debugImplementation(
         libs.androidx.compose.ui.test.manifest
