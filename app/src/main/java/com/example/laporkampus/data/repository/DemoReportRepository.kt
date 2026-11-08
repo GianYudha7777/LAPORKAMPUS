@@ -2,6 +2,7 @@ package com.example.laporkampus.data.repository
 
 import com.example.laporkampus.data.model.Report
 import com.example.laporkampus.data.model.ReportStatus
+import com.example.laporkampus.data.model.ReportsSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -76,21 +77,34 @@ class DemoReportRepository : ReportRepository {
         )
     )
 
-    override fun observeAllReports(): Flow<List<Report>> {
+    override fun observeAllReports(): Flow<ReportsSnapshot> {
         return flowOf(
-            demoReports.sortedByDescending {
-                it.createdAtMillis
-            }
+            ReportsSnapshot(
+                reports = demoReports.sortedByDescending {
+                    it.createdAtMillis
+                },
+                isFromCache = false
+            )
         )
     }
 
     override fun observeMyReports(
         pelaporId: String
-    ): Flow<List<Report>> {
+    ): Flow<ReportsSnapshot> {
         return flowOf(
-            demoReports
-                .filter { it.pelaporId == pelaporId }
-                .sortedByDescending { it.createdAtMillis }
+            ReportsSnapshot(
+                reports = demoReports
+                    .filter { it.pelaporId == pelaporId }
+                    .sortedByDescending { it.createdAtMillis },
+                isFromCache = false
+            )
         )
+    }
+
+    override suspend fun createReport(
+        report: Report
+    ): Result<String> {
+        val generatedId = "report-${System.currentTimeMillis()}"
+        return Result.success(generatedId)
     }
 }

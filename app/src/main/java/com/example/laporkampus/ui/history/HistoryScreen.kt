@@ -1,5 +1,6 @@
 package com.example.laporkampus.ui.history
 
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,7 +21,19 @@ fun HistoryScreen(
 
     val state by viewModel.uiState.collectAsState()
 
-    val reports = viewModel.filteredReports()
+    // Menghitung daftar laporan secara langsung dari state yang diamati Compose
+    val reports = state.reports.filter { report ->
+        state.selectedFilter == "Semua" ||
+        report.status.label.equals(state.selectedFilter, ignoreCase = true)
+    }
+
+    // Log Diagnostik UI
+    LaunchedEffect(state.isLoading, state.reports.size, reports.size, state.selectedFilter, state.errorMessage) {
+        Log.d(
+            "LaporKampusUI",
+            "HistoryScreen: isLoading=${state.isLoading}, stateReports=${state.reports.size}, filteredReports=${reports.size}, selectedFilter='${state.selectedFilter}', errorMessage=${state.errorMessage}"
+        )
+    }
 
     val filters = listOf(
         "Semua",
@@ -38,10 +51,13 @@ fun HistoryScreen(
             AppBottomBar(
                 selectedRoute = Routes.HISTORY,
                 onNavigate = { route ->
-
                     if (route != Routes.HISTORY) {
                         navController.navigate(route) {
+                            popUpTo(Routes.HOME) {
+                                saveState = true
+                            }
                             launchSingleTop = true
+                            restoreState = true
                         }
                     }
                 }

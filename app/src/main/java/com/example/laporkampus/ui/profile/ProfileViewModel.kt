@@ -1,5 +1,6 @@
 package com.example.laporkampus.ui.profile
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -124,13 +125,23 @@ class ProfileViewModel(
             reportRepository
                 .observeMyReports(userId)
                 .catch { exception ->
+                    Log.d("LaporKampusDiag", "ProfileViewModel: Error observeMyReports = ${exception.message}", exception)
 
                     _uiState.value = _uiState.value.copy(
                         errorMessage = exception.localizedMessage
                             ?: "Gagal mengambil statistik laporan."
                     )
                 }
-                .collect { reports ->
+                .collect { snapshot ->
+                    val reports = snapshot.reports
+                    val isFromCache = snapshot.isFromCache
+
+                    Log.d("LaporKampusDiag", "ProfileViewModel (UID '$userId'): observeMyReports count=${reports.size}, isFromCache=$isFromCache")
+
+                    if (isFromCache && reports.isEmpty() && _uiState.value.reports.isEmpty()) {
+                        Log.d("LaporKampusDiag", "ProfileViewModel: Cache statistik kosong. Menunggu data server...")
+                        return@collect
+                    }
 
                     _uiState.value = _uiState.value.copy(
                         reports = reports,

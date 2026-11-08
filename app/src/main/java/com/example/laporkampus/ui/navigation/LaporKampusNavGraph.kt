@@ -13,7 +13,6 @@ import androidx.navigation.navArgument
 import com.example.laporkampus.LaporKampusApplication
 import com.example.laporkampus.data.model.UserProfile
 import com.example.laporkampus.data.repository.AuthRepository
-import com.example.laporkampus.data.repository.DemoReportRepository
 import com.example.laporkampus.data.repository.UserRepository
 
 import com.example.laporkampus.ui.auth.AdminLoginScreen
@@ -34,6 +33,9 @@ import com.example.laporkampus.ui.profile.NotificationSettingsScreen
 import com.example.laporkampus.ui.profile.ProfileScreen
 import com.example.laporkampus.ui.profile.ProfileViewModel
 
+import com.example.laporkampus.ui.report.CreateReportScreen
+import com.example.laporkampus.ui.report.LocationPickerScreen
+import com.example.laporkampus.ui.viewmodel.CreateReportViewModel
 import com.example.laporkampus.ui.splash.SplashScreen
 import com.example.laporkampus.util.NotificationPreferences
 
@@ -225,8 +227,7 @@ fun LaporKampusNavGraph() {
 
         composable(Routes.HISTORY) {
 
-            val currentUserId = authRepository.currentUserId()
-                ?: DemoReportRepository.DEMO_USER_ID
+            val currentUserId = authRepository.currentUserId().orEmpty()
 
             val historyViewModel: HistoryViewModel = viewModel(
                 factory = HistoryViewModel.Factory(
@@ -264,10 +265,19 @@ fun LaporKampusNavGraph() {
                 viewModel = profileViewModel,
 
                 onNavigate = { route ->
+                    val rootRoute = if (profileViewModel.uiState.value.profile?.role == UserProfile.ROLE_ADMIN) {
+                        Routes.ADMIN_DASHBOARD
+                    } else {
+                        Routes.HOME
+                    }
 
                     if (route != Routes.PROFILE) {
                         navController.navigate(route) {
+                            popUpTo(rootRoute) {
+                                saveState = true
+                            }
                             launchSingleTop = true
+                            restoreState = true
                         }
                     }
                 },
@@ -342,45 +352,61 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // CREATE REPORT (MAHASISWA 3)
+        // CREATE REPORT
         // ==================================
 
         composable(Routes.CREATE_REPORT) {
 
-            FeaturePlaceholderScreen(
-                title = "Buat Laporan",
-                description = "Halaman ini dikerjakan Mahasiswa 3.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Pilih Lokasi"
-                    ) {
-                        navController.navigate(Routes.PICK_LOCATION)
-                    },
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
+            val createReportViewModel: CreateReportViewModel = viewModel(
+                factory = CreateReportViewModel.Factory(
+                    reportRepository = reportRepository,
+                    authRepository = authRepository,
+                    userRepository = userRepository
                 )
+            )
+
+            CreateReportScreen(
+                viewModel = createReportViewModel,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onPickLocation = {
+                    navController.navigate(Routes.PICK_LOCATION)
+                },
+                onSubmit = { _ ->
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.HOME) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 
         // ==================================
-        // PICK LOCATION (MAHASISWA 3)
+        // PICK LOCATION
         // ==================================
 
-        composable(Routes.PICK_LOCATION) {
+        composable(Routes.PICK_LOCATION) { backStackEntry ->
 
-            FeaturePlaceholderScreen(
-                title = "Pilih Lokasi",
-                description = "Peta dikerjakan Mahasiswa 3.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
-                )
+            val createReportEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(Routes.CREATE_REPORT)
+            }
+
+            val createReportViewModel: CreateReportViewModel = viewModel(
+                viewModelStoreOwner = createReportEntry
+            )
+
+            LocationPickerScreen(
+                viewModel = createReportViewModel,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onLocationConfirmed = { namaLokasi, lat, lng ->
+                    createReportViewModel.setLocation(namaLokasi, lat, lng)
+                    navController.popBackStack()
+                }
             )
         }
 
