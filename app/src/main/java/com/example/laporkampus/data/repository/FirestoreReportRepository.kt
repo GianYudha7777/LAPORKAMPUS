@@ -3,6 +3,7 @@ package com.example.laporkampus.data.repository
 import android.util.Log
 import com.example.laporkampus.data.model.Report
 import com.example.laporkampus.data.model.ReportStatus
+import com.example.laporkampus.data.model.ReportStatusHistory
 import com.example.laporkampus.data.model.ReportsSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
@@ -63,6 +64,66 @@ class FirestoreReportRepository(
 
                     Log.d("LaporKampusDiag", "FirestoreReportRepository observeMyReports: count = ${reports.size}, isFromCache = $isFromCache")
                     trySend(ReportsSnapshot(reports = reports, isFromCache = isFromCache))
+                }
+            }
+
+        awaitClose {
+            listenerRegistration.remove()
+        }
+    }
+
+    override fun observeReportById(reportId: String): Flow<Report?> = callbackFlow {
+        if (reportId.isBlank()) {
+            trySend(null)
+            close()
+            return@callbackFlow
+        }
+
+        val documentRef = reportsCollection.document(reportId)
+        val listenerRegistration = documentRef.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null) {
+                Log.d("LaporKampusDiag", "FirestoreReportRepository observeReportById: error = ${error.message}", error)
+                close(error)
+                return@addSnapshotListener
+            }
+
+            if (snapshot != null && snapshot.exists()) {
+                val report = mapDocumentToReport(snapshot.id, snapshot.data)
+                trySend(report)
+            } else {
+                trySend(null)
+            }
+        }
+
+        awaitClose {
+            listenerRegistration.remove()
+        }
+    }
+
+    override fun observeReportHistory(reportId: String): Flow<List<ReportStatusHistory>> = callbackFlow {
+        if (reportId.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+
+        val riwayatCollection = reportsCollection.document(reportId).collection("riwayat")
+        val listenerRegistration = riwayatCollection
+            .orderBy("createdAtMillis", Query.Direction.ASCENDING)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) {
+                    Log.d("LaporKampusDiag", "FirestoreReportRepository observeReportHistory: error = ${error.message}", error)
+                    close(error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null) {
+                    val historyList = snapshot.documents.mapNotNull { doc ->
+                        mapDocumentToReportStatusHistory(doc.id, reportId, doc.data)
+                    }.sortedBy { it.createdAtMillis }
+
+                    Log.d("LaporKampusDiag", "FirestoreReportRepository observeReportHistory for reportId '$reportId': count = ${historyList.size}")
+                    trySend(historyList)
                 }
             }
 
@@ -140,6 +201,40 @@ class FirestoreReportRepository(
             updatedAtMillis = (data["updatedAtMillis"] as? Number)?.toLong() ?: System.currentTimeMillis(),
             catatanAdminTerakhir = data["catatanAdminTerakhir"] as? String,
             jumlahDukungan = (data["jumlahDukungan"] as? Number)?.toInt() ?: 0
+        )
+    }
+
+    private fun mapDocumentToReportStatusHistory(
+        docId: String,
+        reportId: String,
+        data: Map<String, Any>?
+    ): ReportStatusHistory? {
+        if (data == null) return null
+
+        val statusLamaStr = data["statusLama"] as? String
+        val statusBaruStr = data["statusBaru"] as? String
+
+        val statusLama = ReportStatus.fromValueOrNull(statusLamaStr)
+        val statusBaru = ReportStatus.fromValueOrNull(statusBaruStr)
+
+        if (statusLama == null || statusBaru == null) {
+            Log.d(
+                "LaporKampusDiag",
+                "FirestoreReportRepository: Document '$docId' memiliki status tidak valid (statusLama: $statusLamaStr, statusBaru: $statusBaruStr)"
+            )
+        }
+
+        val rawCreatedAt = (data["createdAtMillis"] as? Number)?.toLong() ?: 0L
+
+        return ReportStatusHistory(
+            id = docId,
+            reportId = reportId,
+            statusLama = statusLama ?: ReportStatus.MENUNGGU,
+            statusBaru = statusBaru ?: ReportStatus.MENUNGGU,
+            catatan = data["catatan"] as? String,
+            createdBy = data["createdBy"] as? String ?: "",
+            createdByName = data["createdByName"] as? String ?: "",
+            createdAtMillis = rawCreatedAt
         )
     }
 }

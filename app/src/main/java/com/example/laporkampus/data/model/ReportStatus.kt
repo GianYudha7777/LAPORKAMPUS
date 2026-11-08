@@ -35,5 +35,15 @@ enum class ReportStatus(
                 )
             } ?: MENUNGGU
         }
+
+        fun fromValueOrNull(value: String?): ReportStatus? {
+            if (value.isNullOrBlank()) return null
+            return entries.firstOrNull {
+                it.firestoreValue.equals(
+                    value,
+                    ignoreCase = true
+                )
+            }
+        }
     }
 }

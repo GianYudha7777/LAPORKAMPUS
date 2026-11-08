@@ -33,6 +33,8 @@ import com.example.laporkampus.ui.profile.NotificationSettingsScreen
 import com.example.laporkampus.ui.profile.ProfileScreen
 import com.example.laporkampus.ui.profile.ProfileViewModel
 
+import com.example.laporkampus.ui.detail.ReportDetailScreen
+import com.example.laporkampus.ui.detail.ReportDetailViewModel
 import com.example.laporkampus.ui.report.CreateReportScreen
 import com.example.laporkampus.ui.report.LocationPickerScreen
 import com.example.laporkampus.ui.viewmodel.CreateReportViewModel
@@ -265,19 +267,25 @@ fun LaporKampusNavGraph() {
                 viewModel = profileViewModel,
 
                 onNavigate = { route ->
-                    val rootRoute = if (profileViewModel.uiState.value.profile?.role == UserProfile.ROLE_ADMIN) {
-                        Routes.ADMIN_DASHBOARD
+                    val isAdmin = profileViewModel.uiState.value.profile?.role == UserProfile.ROLE_ADMIN
+                    val isTopLevelTab = if (isAdmin) {
+                        route == Routes.ADMIN_DASHBOARD || route == Routes.ADMIN_REPORTS || route == Routes.PROFILE
                     } else {
-                        Routes.HOME
+                        route == Routes.HOME || route == Routes.HISTORY || route == Routes.PROFILE
                     }
 
                     if (route != Routes.PROFILE) {
-                        navController.navigate(route) {
-                            popUpTo(rootRoute) {
-                                saveState = true
+                        if (isTopLevelTab) {
+                            val rootRoute = if (isAdmin) Routes.ADMIN_DASHBOARD else Routes.HOME
+                            navController.navigate(route) {
+                                popUpTo(rootRoute) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
+                        } else {
+                            navController.navigate(route)
                         }
                     }
                 },
@@ -295,12 +303,12 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-// EDIT PROFILE
-// ==================================
+        // EDIT PROFILE
+        // ==================================
 
-        composable(Routes.EDIT_PROFILE) {
+        composable(Routes.EDIT_PROFILE) { backStackEntry ->
 
-            val profileEntry = remember {
+            val profileEntry = remember(backStackEntry) {
                 navController.getBackStackEntry(
                     Routes.PROFILE
                 )
@@ -411,7 +419,7 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // DETAIL (MAHASISWA 4)
+        // DETAIL
         // ==================================
 
         composable(
@@ -427,16 +435,18 @@ fun LaporKampusNavGraph() {
                 ?.getString("reportId")
                 .orEmpty()
 
-            FeaturePlaceholderScreen(
-                title = "Detail Laporan",
-                description = "ID: $reportId\nDetail dikerjakan Mahasiswa 4.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
+            val detailViewModel: ReportDetailViewModel = viewModel(
+                factory = ReportDetailViewModel.Factory(
+                    reportRepository = reportRepository,
+                    reportId = reportId
                 )
+            )
+
+            ReportDetailScreen(
+                viewModel = detailViewModel,
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
 
