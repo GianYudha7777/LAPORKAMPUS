@@ -2,6 +2,7 @@ package com.example.laporkampus.data.repository
 
 import com.example.laporkampus.data.model.Report
 import com.example.laporkampus.data.model.ReportStatus
+import com.example.laporkampus.data.model.ReportStatusHistory
 import com.example.laporkampus.data.model.ReportsSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -99,6 +100,14 @@ class DemoReportRepository : ReportRepository {
                 isFromCache = false
             )
         )
+    }
+
+    override fun observeReportById(reportId: String): Flow<Report?> {
+        return flowOf(demoReports.find { it.id == reportId })
+    }
+
+    override fun observeReportHistory(reportId: String): Flow<List<ReportStatusHistory>> {
+        return flowOf(emptyList())
     }
 
     override suspend fun createReport(

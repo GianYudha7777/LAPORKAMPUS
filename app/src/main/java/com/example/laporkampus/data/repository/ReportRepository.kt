@@ -1,6 +1,7 @@
 package com.example.laporkampus.data.repository
 
 import com.example.laporkampus.data.model.Report
+import com.example.laporkampus.data.model.ReportStatusHistory
 import com.example.laporkampus.data.model.ReportsSnapshot
 import kotlinx.coroutines.flow.Flow
 
@@ -13,6 +14,16 @@ interface ReportRepository {
     fun observeMyReports(
         pelaporId: String
     ): Flow<ReportsSnapshot>
+
+    // Mengamati satu laporan berdasarkan ID secara realtime.
+    fun observeReportById(
+        reportId: String
+    ): Flow<Report?>
+
+    // Mengamati riwayat perubahan status laporan secara realtime.
+    fun observeReportHistory(
+        reportId: String
+    ): Flow<List<ReportStatusHistory>>
 
     // Menyimpan laporan baru ke Cloud Firestore.
     suspend fun createReport(
