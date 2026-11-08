@@ -95,10 +95,23 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 
+    // ==================================
+    // COIL IMAGE LOADING
+    // ==================================
+
+    implementation("io.coil-kt:coil-compose:2.7.0")
+
     // Coroutine untuk Firebase await()
     implementation(
         "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
     )
+
+    // ==================================
+    // MAPLIBRE & LOCATION
+    // ==================================
+
+    implementation("org.maplibre.gl:android-sdk:13.7.1")
+    implementation("com.google.android.gms:play-services-location:21.4.0")
 
     // ==================================
     // UNIT TEST & INSTRUMENTATION TEST

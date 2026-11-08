@@ -1,10 +1,10 @@
 package com.example.laporkampus.ui.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.laporkampus.data.model.Report
-import com.example.laporkampus.data.model.ReportStatus
 import com.example.laporkampus.data.repository.ReportRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +46,7 @@ class HomeViewModel(
 
             repository.observeAllReports()
                 .catch { exception ->
+                    Log.d("LaporKampusDiag", "HomeViewModel: Error observeAllReports = ${exception.message}", exception)
 
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -53,13 +54,28 @@ class HomeViewModel(
                             ?: "Gagal memuat laporan."
                     )
                 }
-                .collect { reports ->
+                .collect { snapshot ->
+                    val reports = snapshot.reports
+                    val isFromCache = snapshot.isFromCache
 
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        reports = reports,
-                        errorMessage = null
-                    )
+                    if (isFromCache && reports.isEmpty()) {
+                        Log.d("LaporKampusDiag", "HomeViewModel: Cache snapshot count=0, isFromCache=true (Menunggu respon server...)")
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = _uiState.value.reports.isEmpty()
+                        )
+                    } else {
+                        if (!isFromCache) {
+                            Log.d("LaporKampusDiag", "HomeViewModel: Server snapshot count=${reports.size}, isFromCache=false")
+                        } else {
+                            Log.d("LaporKampusDiag", "HomeViewModel: Cache snapshot count=${reports.size}, isFromCache=true")
+                        }
+
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            reports = reports,
+                            errorMessage = null
+                        )
+                    }
                 }
         }
     }

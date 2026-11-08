@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -351,8 +353,8 @@ fun ReportCard(
     showAdminNote: Boolean = false
 ) {
 
-    val photoBitmap = remember(report.fotoThumbBase64) {
-        decodeBase64Image(report.fotoThumbBase64)
+    val photoBitmap = remember(report.fotoThumbBase64, report.fotoBase64) {
+        decodeBase64Image(report.fotoThumbBase64 ?: report.fotoBase64)
     }
 
     Card(
@@ -383,11 +385,21 @@ fun ReportCard(
                 contentAlignment = Alignment.Center
             ) {
 
-                if (photoBitmap != null) {
+                val imageUrl = report.fotoThumbUrl ?: report.fotoUrl
+
+                if (!imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = "Foto laporan",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else if (photoBitmap != null) {
                     Image(
                         bitmap = photoBitmap.asImageBitmap(),
                         contentDescription = "Foto laporan",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
                     )
                 } else {
                     Icon(

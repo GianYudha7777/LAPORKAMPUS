@@ -10,6 +10,10 @@ data class Report(
 
     val kategori: String = "Lainnya",
 
+    val fotoUrl: String? = null,
+
+    val fotoThumbUrl: String? = null,
+
     val fotoBase64: String? = null,
 
     val fotoThumbBase64: String? = null,
