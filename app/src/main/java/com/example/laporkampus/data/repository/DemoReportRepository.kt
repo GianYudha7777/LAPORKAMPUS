@@ -116,4 +116,24 @@ class DemoReportRepository : ReportRepository {
         val generatedId = "report-${System.currentTimeMillis()}"
         return Result.success(generatedId)
     }
+
+    override suspend fun updateReportStatus(
+        reportId: String,
+        statusBaru: ReportStatus,
+        catatan: String?,
+        adminId: String,
+        adminNama: String
+    ): Result<Unit> {
+        return runCatching {
+            if (reportId.isBlank()) throw IllegalArgumentException("Report ID tidak boleh kosong.")
+            if (adminId.isBlank()) throw IllegalArgumentException("Admin ID tidak boleh kosong.")
+            if (adminNama.isBlank()) throw IllegalArgumentException("Nama admin tidak boleh kosong.")
+            val report = demoReports.find { it.id == reportId }
+                ?: throw IllegalStateException("Laporan dengan ID '$reportId' tidak ditemukan.")
+            if (report.status == statusBaru) {
+                throw IllegalStateException("Status baru ($statusBaru) tidak boleh sama dengan status saat ini (${report.status}).")
+            }
+            Unit
+        }
+    }
 }

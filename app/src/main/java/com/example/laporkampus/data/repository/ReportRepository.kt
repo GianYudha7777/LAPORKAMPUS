@@ -1,6 +1,7 @@
 package com.example.laporkampus.data.repository
 
 import com.example.laporkampus.data.model.Report
+import com.example.laporkampus.data.model.ReportStatus
 import com.example.laporkampus.data.model.ReportStatusHistory
 import com.example.laporkampus.data.model.ReportsSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -29,4 +30,13 @@ interface ReportRepository {
     suspend fun createReport(
         report: Report
     ): Result<String>
+
+    // Memperbarui status laporan dan mencatat riwayat perubahan status secara atomik.
+    suspend fun updateReportStatus(
+        reportId: String,
+        statusBaru: ReportStatus,
+        catatan: String?,
+        adminId: String,
+        adminNama: String
+    ): Result<Unit>
 }
