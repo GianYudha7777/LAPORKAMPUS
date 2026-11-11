@@ -8,6 +8,7 @@ import com.example.laporkampus.data.model.ReportsSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -173,6 +174,87 @@ class FirestoreReportRepository(
             newDocRef.set(finalReportMap).await()
 
             reportId
+        }
+    }
+
+    override suspend fun updateReportStatus(
+        reportId: String,
+        statusBaru: ReportStatus,
+        catatan: String?,
+        adminId: String,
+        adminNama: String
+    ): Result<Unit> {
+        return runCatching {
+            if (reportId.isBlank()) {
+                throw IllegalArgumentException("Report ID tidak boleh kosong.")
+            }
+            if (adminId.isBlank()) {
+                throw IllegalArgumentException("Admin ID tidak boleh kosong.")
+            }
+            if (adminNama.isBlank()) {
+                throw IllegalArgumentException("Nama admin tidak boleh kosong.")
+            }
+
+            val cleanCatatan = catatan?.trim()?.takeIf { it.isNotBlank() }
+            val nowMillis = System.currentTimeMillis()
+
+            firestore.runTransaction { transaction ->
+                val reportDocRef = reportsCollection.document(reportId)
+                val snapshot = transaction.get(reportDocRef)
+
+                if (!snapshot.exists()) {
+                    throw IllegalStateException("Laporan dengan ID '$reportId' tidak ditemukan.")
+                }
+
+                val statusLamaStr = snapshot.getString("status")
+                val statusLama = ReportStatus.fromValueOrNull(statusLamaStr)
+                    ?: throw IllegalStateException("Status laporan saat ini tidak valid di database: '$statusLamaStr'")
+
+                if (statusBaru == statusLama) {
+                    throw IllegalStateException("Status baru ($statusBaru) tidak boleh sama dengan status saat ini ($statusLama).")
+                }
+
+                if (!isValidStatusTransition(statusLama, statusBaru)) {
+                    throw IllegalStateException("Transisi status dari '${statusLama.label}' ke '${statusBaru.label}' tidak diizinkan.")
+                }
+
+                val historyDocRef = reportDocRef.collection("riwayat").document()
+
+                val reportUpdates = mapOf<String, Any?>(
+                    "status" to statusBaru.firestoreValue,
+                    "catatanAdminTerakhir" to cleanCatatan,
+                    "updatedAtMillis" to nowMillis
+                )
+
+                val historyData = mapOf<String, Any?>(
+                    "statusLama" to statusLama.firestoreValue,
+                    "statusBaru" to statusBaru.firestoreValue,
+                    "catatan" to cleanCatatan,
+                    "createdBy" to adminId,
+                    "createdByName" to adminNama,
+                    "createdAtMillis" to nowMillis
+                )
+
+                transaction.update(reportDocRef, reportUpdates)
+                transaction.set(historyDocRef, historyData)
+            }.await()
+
+            Unit
+        }.onFailure { exception ->
+            if (exception is CancellationException) throw exception
+            Log.e("LaporKampusDiag", "FirestoreReportRepository updateReportStatus: error = ${exception.message}", exception)
+        }
+    }
+
+    private fun isValidStatusTransition(
+        statusLama: ReportStatus,
+        statusBaru: ReportStatus
+    ): Boolean {
+        return when (statusLama) {
+            ReportStatus.MENUNGGU -> statusBaru == ReportStatus.DIPROSES || statusBaru == ReportStatus.DITOLAK
+            ReportStatus.DIPROSES -> statusBaru == ReportStatus.SELESAI || statusBaru == ReportStatus.DITOLAK
+            ReportStatus.SELESAI -> false
+            ReportStatus.DITOLAK -> false
         }
     }
 
