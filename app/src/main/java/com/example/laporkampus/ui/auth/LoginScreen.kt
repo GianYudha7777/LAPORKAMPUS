@@ -128,7 +128,17 @@ fun LoginScreen(
             )
         }
 
-        // PESAN ERROR
+        // PESAN SUKSES / ERROR
+        state.successMessage?.let { message ->
+
+            AuthMessage(
+                message = message,
+                isError = false
+            )
+
+            Spacer(Modifier.height(12.dp))
+        }
+
         state.errorMessage?.let { message ->
 
             AuthMessage(

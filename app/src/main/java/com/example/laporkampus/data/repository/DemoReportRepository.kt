@@ -2,6 +2,8 @@ package com.example.laporkampus.data.repository
 
 import com.example.laporkampus.data.model.Report
 import com.example.laporkampus.data.model.ReportStatus
+import com.example.laporkampus.data.model.ReportStatusHistory
+import com.example.laporkampus.data.model.ReportsSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -76,21 +78,62 @@ class DemoReportRepository : ReportRepository {
         )
     )
 
-    override fun observeAllReports(): Flow<List<Report>> {
+    override fun observeAllReports(): Flow<ReportsSnapshot> {
         return flowOf(
-            demoReports.sortedByDescending {
-                it.createdAtMillis
-            }
+            ReportsSnapshot(
+                reports = demoReports.sortedByDescending {
+                    it.createdAtMillis
+                },
+                isFromCache = false
+            )
         )
     }
 
     override fun observeMyReports(
         pelaporId: String
-    ): Flow<List<Report>> {
+    ): Flow<ReportsSnapshot> {
         return flowOf(
-            demoReports
-                .filter { it.pelaporId == pelaporId }
-                .sortedByDescending { it.createdAtMillis }
+            ReportsSnapshot(
+                reports = demoReports
+                    .filter { it.pelaporId == pelaporId }
+                    .sortedByDescending { it.createdAtMillis },
+                isFromCache = false
+            )
         )
+    }
+
+    override fun observeReportById(reportId: String): Flow<Report?> {
+        return flowOf(demoReports.find { it.id == reportId })
+    }
+
+    override fun observeReportHistory(reportId: String): Flow<List<ReportStatusHistory>> {
+        return flowOf(emptyList())
+    }
+
+    override suspend fun createReport(
+        report: Report
+    ): Result<String> {
+        val generatedId = "report-${System.currentTimeMillis()}"
+        return Result.success(generatedId)
+    }
+
+    override suspend fun updateReportStatus(
+        reportId: String,
+        statusBaru: ReportStatus,
+        catatan: String?,
+        adminId: String,
+        adminNama: String
+    ): Result<Unit> {
+        return runCatching {
+            if (reportId.isBlank()) throw IllegalArgumentException("Report ID tidak boleh kosong.")
+            if (adminId.isBlank()) throw IllegalArgumentException("Admin ID tidak boleh kosong.")
+            if (adminNama.isBlank()) throw IllegalArgumentException("Nama admin tidak boleh kosong.")
+            val report = demoReports.find { it.id == reportId }
+                ?: throw IllegalStateException("Laporan dengan ID '$reportId' tidak ditemukan.")
+            if (report.status == statusBaru) {
+                throw IllegalStateException("Status baru ($statusBaru) tidak boleh sama dengan status saat ini (${report.status}).")
+            }
+            Unit
+        }
     }
 }

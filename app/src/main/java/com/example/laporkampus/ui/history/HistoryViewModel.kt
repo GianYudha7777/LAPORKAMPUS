@@ -1,5 +1,6 @@
 package com.example.laporkampus.ui.history
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -29,6 +30,7 @@ class HistoryViewModel(
     private var reportJob: Job? = null
 
     init {
+        Log.d("LaporKampusHistory", "HistoryViewModel init: userId = '$userId'")
         loadReports()
     }
 
@@ -39,11 +41,13 @@ class HistoryViewModel(
 
         reportJob = viewModelScope.launch {
 
-            if (userId.isBlank()) {
+            Log.d("LaporKampusDiag", "HistoryViewModel: UID yang digunakan History = '$userId'")
 
+            if (userId.isBlank()) {
+                Log.d("LaporKampusDiag", "HistoryViewModel: userId kosong! Sesi pengguna tidak ditemukan.")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Sesi pengguna tidak ditemukan."
+                    errorMessage = "Sesi pengguna tidak ditemukan. Silakan login kembali."
                 )
 
                 return@launch
@@ -56,6 +60,7 @@ class HistoryViewModel(
 
             repository.observeMyReports(userId)
                 .catch { exception ->
+                    Log.d("LaporKampusDiag", "HistoryViewModel: Error saat observeMyReports = ${exception.message}", exception)
 
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -63,13 +68,28 @@ class HistoryViewModel(
                             ?: "Gagal memuat riwayat."
                     )
                 }
-                .collect { reports ->
+                .collect { snapshot ->
+                    val reports = snapshot.reports
+                    val isFromCache = snapshot.isFromCache
 
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        reports = reports,
-                        errorMessage = null
-                    )
+                    if (isFromCache && reports.isEmpty()) {
+                        Log.d("LaporKampusDiag", "HistoryViewModel (UID '$userId'): Cache snapshot count=0, isFromCache=true (Menunggu respon server...)")
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = _uiState.value.reports.isEmpty()
+                        )
+                    } else {
+                        if (!isFromCache) {
+                            Log.d("LaporKampusDiag", "HistoryViewModel (UID '$userId'): Server snapshot count=${reports.size}, isFromCache=false")
+                        } else {
+                            Log.d("LaporKampusDiag", "HistoryViewModel (UID '$userId'): Cache snapshot count=${reports.size}, isFromCache=true")
+                        }
+
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            reports = reports,
+                            errorMessage = null
+                        )
+                    }
                 }
         }
     }
@@ -88,7 +108,7 @@ class HistoryViewModel(
         return state.reports.filter { report ->
 
             state.selectedFilter == "Semua" ||
-                    report.status.label == state.selectedFilter
+                    report.status.label.equals(state.selectedFilter, ignoreCase = true)
         }
     }
 

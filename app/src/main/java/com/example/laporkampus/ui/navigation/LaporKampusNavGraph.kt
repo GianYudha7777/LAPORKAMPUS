@@ -13,8 +13,14 @@ import androidx.navigation.navArgument
 import com.example.laporkampus.LaporKampusApplication
 import com.example.laporkampus.data.model.UserProfile
 import com.example.laporkampus.data.repository.AuthRepository
-import com.example.laporkampus.data.repository.DemoReportRepository
 import com.example.laporkampus.data.repository.UserRepository
+
+import com.example.laporkampus.ui.admin.dashboard.AdminDashboardScreen
+import com.example.laporkampus.ui.admin.dashboard.AdminDashboardViewModel
+import com.example.laporkampus.ui.admin.reports.AdminReportsScreen
+import com.example.laporkampus.ui.admin.reports.AdminReportsViewModel
+import com.example.laporkampus.ui.admin.review.AdminReviewScreen
+import com.example.laporkampus.ui.admin.review.AdminReviewViewModel
 
 import com.example.laporkampus.ui.auth.AdminLoginScreen
 import com.example.laporkampus.ui.auth.AuthViewModel
@@ -34,6 +40,11 @@ import com.example.laporkampus.ui.profile.NotificationSettingsScreen
 import com.example.laporkampus.ui.profile.ProfileScreen
 import com.example.laporkampus.ui.profile.ProfileViewModel
 
+import com.example.laporkampus.ui.detail.ReportDetailScreen
+import com.example.laporkampus.ui.detail.ReportDetailViewModel
+import com.example.laporkampus.ui.report.CreateReportScreen
+import com.example.laporkampus.ui.report.LocationPickerScreen
+import com.example.laporkampus.ui.viewmodel.CreateReportViewModel
 import com.example.laporkampus.ui.splash.SplashScreen
 import com.example.laporkampus.util.NotificationPreferences
 
@@ -174,8 +185,13 @@ fun LaporKampusNavGraph() {
                     navController.popBackStack()
                 },
 
-                onRegisterSuccess = { profile ->
-                    navigateAfterLogin(profile.role)
+                onRegisterSuccess = { _ ->
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.REGISTER) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -220,8 +236,7 @@ fun LaporKampusNavGraph() {
 
         composable(Routes.HISTORY) {
 
-            val currentUserId = authRepository.currentUserId()
-                ?: DemoReportRepository.DEMO_USER_ID
+            val currentUserId = authRepository.currentUserId().orEmpty()
 
             val historyViewModel: HistoryViewModel = viewModel(
                 factory = HistoryViewModel.Factory(
@@ -259,10 +274,25 @@ fun LaporKampusNavGraph() {
                 viewModel = profileViewModel,
 
                 onNavigate = { route ->
+                    val isAdmin = profileViewModel.uiState.value.profile?.role == UserProfile.ROLE_ADMIN
+                    val isTopLevelTab = if (isAdmin) {
+                        route == Routes.ADMIN_DASHBOARD || route == Routes.ADMIN_REPORTS || route == Routes.PROFILE
+                    } else {
+                        route == Routes.HOME || route == Routes.HISTORY || route == Routes.PROFILE
+                    }
 
                     if (route != Routes.PROFILE) {
-                        navController.navigate(route) {
-                            launchSingleTop = true
+                        if (isTopLevelTab) {
+                            val rootRoute = if (isAdmin) Routes.ADMIN_DASHBOARD else Routes.HOME
+                            navController.navigate(route) {
+                                popUpTo(rootRoute) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        } else {
+                            navController.navigate(route)
                         }
                     }
                 },
@@ -280,12 +310,12 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-// EDIT PROFILE
-// ==================================
+        // EDIT PROFILE
+        // ==================================
 
-        composable(Routes.EDIT_PROFILE) {
+        composable(Routes.EDIT_PROFILE) { backStackEntry ->
 
-            val profileEntry = remember {
+            val profileEntry = remember(backStackEntry) {
                 navController.getBackStackEntry(
                     Routes.PROFILE
                 )
@@ -337,50 +367,66 @@ fun LaporKampusNavGraph() {
         }
 
         // ==================================
-        // CREATE REPORT (MAHASISWA 3)
+        // CREATE REPORT
         // ==================================
 
         composable(Routes.CREATE_REPORT) {
 
-            FeaturePlaceholderScreen(
-                title = "Buat Laporan",
-                description = "Halaman ini dikerjakan Mahasiswa 3.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Pilih Lokasi"
-                    ) {
-                        navController.navigate(Routes.PICK_LOCATION)
-                    },
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
+            val createReportViewModel: CreateReportViewModel = viewModel(
+                factory = CreateReportViewModel.Factory(
+                    reportRepository = reportRepository,
+                    authRepository = authRepository,
+                    userRepository = userRepository
                 )
+            )
+
+            CreateReportScreen(
+                viewModel = createReportViewModel,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onPickLocation = {
+                    navController.navigate(Routes.PICK_LOCATION)
+                },
+                onSubmit = { _ ->
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.HOME) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 
         // ==================================
-        // PICK LOCATION (MAHASISWA 3)
+        // PICK LOCATION
         // ==================================
 
-        composable(Routes.PICK_LOCATION) {
+        composable(Routes.PICK_LOCATION) { backStackEntry ->
 
-            FeaturePlaceholderScreen(
-                title = "Pilih Lokasi",
-                description = "Peta dikerjakan Mahasiswa 3.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
-                )
+            val createReportEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(Routes.CREATE_REPORT)
+            }
+
+            val createReportViewModel: CreateReportViewModel = viewModel(
+                viewModelStoreOwner = createReportEntry
+            )
+
+            LocationPickerScreen(
+                viewModel = createReportViewModel,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onLocationConfirmed = { namaLokasi, lat, lng ->
+                    createReportViewModel.setLocation(namaLokasi, lat, lng)
+                    navController.popBackStack()
+                }
             )
         }
 
         // ==================================
-        // DETAIL (MAHASISWA 4)
+        // DETAIL
         // ==================================
 
         composable(
@@ -396,16 +442,18 @@ fun LaporKampusNavGraph() {
                 ?.getString("reportId")
                 .orEmpty()
 
-            FeaturePlaceholderScreen(
-                title = "Detail Laporan",
-                description = "ID: $reportId\nDetail dikerjakan Mahasiswa 4.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
+            val detailViewModel: ReportDetailViewModel = viewModel(
+                factory = ReportDetailViewModel.Factory(
+                    reportRepository = reportRepository,
+                    reportId = reportId
                 )
+            )
+
+            ReportDetailScreen(
+                viewModel = detailViewModel,
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
 
@@ -415,45 +463,73 @@ fun LaporKampusNavGraph() {
 
         composable(Routes.ADMIN_DASHBOARD) {
 
-            FeaturePlaceholderScreen(
-                title = "Dashboard Admin",
-                description = "Dashboard dikerjakan Mahasiswa 5.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Semua Laporan"
-                    ) {
-                        navController.navigate(Routes.ADMIN_REPORTS)
-                    },
-                    PlaceholderAction(
-                        label = "Profil"
-                    ) {
-                        navController.navigate(Routes.PROFILE)
-                    }
+            val dashboardViewModel: AdminDashboardViewModel = viewModel(
+                factory = AdminDashboardViewModel.Factory(
+                    reportRepository
                 )
+            )
+
+            AdminDashboardScreen(
+                viewModel = dashboardViewModel,
+                onNavigate = { route ->
+                    if (route != Routes.ADMIN_DASHBOARD) {
+                        navController.navigate(route) {
+                            popUpTo(Routes.ADMIN_DASHBOARD) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                },
+                onViewAllReports = {
+                    navController.navigate(Routes.ADMIN_REPORTS) {
+                        popUpTo(Routes.ADMIN_DASHBOARD) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                onReportClick = { reportId ->
+                    navController.navigate(Routes.adminReview(reportId))
+                }
             )
         }
 
         // ==================================
-        // ADMIN REPORTS
+        // ADMIN REPORTS (MAHASISWA 5)
         // ==================================
 
         composable(Routes.ADMIN_REPORTS) {
 
-            FeaturePlaceholderScreen(
-                title = "Semua Laporan",
-                description = "Daftar laporan admin dikerjakan Mahasiswa 5.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
+            val reportsViewModel: AdminReportsViewModel = viewModel(
+                factory = AdminReportsViewModel.Factory(
+                    reportRepository
                 )
+            )
+
+            AdminReportsScreen(
+                viewModel = reportsViewModel,
+                onNavigate = { route ->
+                    if (route != Routes.ADMIN_REPORTS) {
+                        navController.navigate(route) {
+                            popUpTo(Routes.ADMIN_DASHBOARD) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                },
+                onReportClick = { reportId ->
+                    navController.navigate(Routes.adminReview(reportId))
+                }
             )
         }
 
         // ==================================
-        // ADMIN REVIEW
+        // ADMIN REVIEW (MAHASISWA 5)
         // ==================================
 
         composable(
@@ -469,16 +545,20 @@ fun LaporKampusNavGraph() {
                 ?.getString("reportId")
                 .orEmpty()
 
-            FeaturePlaceholderScreen(
-                title = "Tinjau Laporan",
-                description = "ID: $reportId\nReview dikerjakan Mahasiswa 5.",
-                actions = listOf(
-                    PlaceholderAction(
-                        label = "Kembali"
-                    ) {
-                        navController.popBackStack()
-                    }
+            val reviewViewModel: AdminReviewViewModel = viewModel(
+                factory = AdminReviewViewModel.Factory(
+                    reportRepository = reportRepository,
+                    authRepository = authRepository,
+                    userRepository = userRepository,
+                    reportId = reportId
                 )
+            )
+
+            AdminReviewScreen(
+                viewModel = reviewViewModel,
+                onBack = {
+                    navController.popBackStack()
+                }
             )
         }
     }
